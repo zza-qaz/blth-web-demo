@@ -3,125 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>BLTH 玻璃 Demo</title>
+<title>BLTH 折射玻璃 Demo</title>
 <style>
 :root{
   --accent:#7C5CFF;
-  --cy:#22D3EE;
-  --pk:#F472B6;
-  --txt:#FFFFFF;
-  --sub:rgba(255,255,255,.72);
-  --dim:rgba(255,255,255,.48);
-  /* 玻璃本体 */
-  --glass:linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.03) 62%,rgba(255,255,255,.12) 100%);
+  --txt:#fff;
+  --sub:rgba(255,255,255,.70);
+  --dim:rgba(255,255,255,.45);
+  --glass:linear-gradient(150deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.045) 42%,rgba(255,255,255,.025) 66%,rgba(255,255,255,.10) 100%);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{
-  background:#050510;
-  color:var(--txt);
+  background:#04050A;color:var(--txt);
   font-family:"HarmonyOS Sans SC","MiSans","PingFang SC","Noto Sans SC",system-ui,sans-serif;
-  -webkit-font-smoothing:antialiased;
-  overflow:hidden;height:100vh;display:flex;flex-direction:column;
-  padding:env(safe-area-inset-top) 0 0;
+  -webkit-font-smoothing:antialiased;overflow:hidden;height:100vh;
+  display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;
 }
+/* WebGL 背景：真实照片 + 水滴折射 */
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+/* 照片压暗 & 上下渐隐，保证文字可读 */
+.veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,5,10,.72) 0%,rgba(4,5,10,.26) 22%,rgba(4,5,10,.30) 62%,rgba(4,5,10,.82) 100%)}
 
-/* ===== 背景：要让玻璃有东西可折射 ===== */
-.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.bg::after{content:"";position:absolute;inset:-20%;
-  background:
-    radial-gradient(38% 32% at 82% 8%, rgba(124,92,255,.85), transparent 62%),
-    radial-gradient(34% 30% at 8% 26%, rgba(34,211,238,.55), transparent 64%),
-    radial-gradient(30% 26% at 62% 78%, rgba(244,114,182,.58), transparent 62%),
-    radial-gradient(26% 22% at 22% 92%, rgba(255,214,102,.35), transparent 60%);
-  filter:blur(6px);animation:bgdrift 24s ease-in-out infinite alternate}
-@keyframes bgdrift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-3%,2%,0) scale(1.08)}}
-.streak{position:absolute;width:70%;height:120px;left:-10%;top:22%;transform:rotate(-18deg);
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),rgba(180,220,255,.25),transparent);
-  filter:blur(26px);opacity:.55;animation:streak 9s ease-in-out infinite}
-@keyframes streak{0%,100%{transform:rotate(-18deg) translateX(0);opacity:.35}50%{transform:rotate(-18deg) translateX(26%);opacity:.7}}
-.grid{position:absolute;inset:0;opacity:.10;
-  background-image:linear-gradient(rgba(255,255,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.6) 1px,transparent 1px);
-  background-size:38px 38px;mask-image:radial-gradient(70% 60% at 50% 30%,#000,transparent)}
+.wrap{position:relative;z-index:2;display:flex;flex-direction:column;height:100%;min-height:0}
 
-.wrap{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;min-height:0}
-
-/* ===== 顶栏（玻璃条） ===== */
-.top{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;
-  position:relative}
-.brand{font-size:19px;font-weight:800;letter-spacing:.09em;
-  background:linear-gradient(100deg,#fff 6%,#D9CEFF 46%,#9BF0FF 96%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 0 12px rgba(160,140,255,.55))}
-.badge{font-size:9px;letter-spacing:.16em;padding:4px 8px;border-radius:8px;
-  color:#EADCFF;background:rgba(255,255,255,.10);
-  border:1px solid rgba(255,255,255,.35);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(0,0,0,.3);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+/* 顶栏 */
+.top{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+.brand{font-size:19px;font-weight:800;letter-spacing:.10em;color:#fff;
+  text-shadow:0 0 18px rgba(180,200,255,.55),0 2px 10px rgba(0,0,0,.8)}
+.badge{font-size:9px;letter-spacing:.16em;padding:4px 8px;border-radius:8px;color:#E8F2FF;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .top .spacer{flex:1}
 .icon-btn{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;color:#fff;
-  background:var(--glass);border:1px solid rgba(255,255,255,.34);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 18px rgba(0,0,0,.35);
-  backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);
-  transition:transform .12s,box-shadow .25s}
-.icon-btn:active{transform:scale(.92);box-shadow:inset 0 1px 0 #fff,0 0 22px rgba(124,92,255,.9)}
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.4);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:transform .12s,box-shadow .25s}
+.icon-btn:active{transform:scale(.92);box-shadow:inset 0 1px 0 #fff,0 0 20px rgba(150,180,255,.8)}
 
-/* ===== 电源卡：玻璃 + 流光边 ===== */
+/* 电源卡 */
 .power{position:relative;margin:6px 14px 8px;padding:16px;border-radius:24px;
-  background:var(--glass);
-  border:1px solid rgba(255,255,255,.32);
+  background:var(--glass);border:1px solid rgba(255,255,255,.26);
   box-shadow:
-    0 14px 40px rgba(0,0,0,.5),
-    inset 0 1px 0 rgba(255,255,255,.62),
-    inset 0 -1px 0 rgba(255,255,255,.16),
-    inset 1px 0 0 rgba(255,255,255,.20),
-    inset -1px 0 0 rgba(255,255,255,.10);
-  backdrop-filter:blur(26px) saturate(190%) brightness(1.08);
-  -webkit-backdrop-filter:blur(26px) saturate(190%) brightness(1.08);
+    0 16px 44px rgba(0,0,0,.55),
+    inset 0 1px 0 rgba(255,255,255,.60),
+    inset 0 -1px 0 rgba(255,255,255,.14),
+    inset 1px 0 0 rgba(255,255,255,.18);
+  backdrop-filter:blur(24px) saturate(130%) brightness(1.05);
+  -webkit-backdrop-filter:blur(24px) saturate(130%) brightness(1.05);
   overflow:hidden;isolation:isolate}
-.power::before{content:"";position:absolute;inset:-2px;border-radius:26px;padding:1.5px;
-  background:conic-gradient(from var(--a,0deg),
-    rgba(255,255,255,.05),rgba(124,92,255,.85),rgba(255,255,255,.9),rgba(34,211,238,.8),rgba(244,114,182,.7),rgba(255,255,255,.05));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;mask-composite:exclude;
-  animation:spin 5s linear infinite;pointer-events:none;opacity:.95}
-@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes spin{to{--a:360deg}}
-/* 镜面反射条：斜向白色高光，缓慢扫过 */
-.power::after{content:"";position:absolute;top:-40%;left:-70%;width:60%;height:190%;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.42),rgba(255,255,255,.05),transparent);
-  transform:rotate(12deg);animation:sheen 7s ease-in-out infinite;pointer-events:none}
-@keyframes sheen{0%{left:-70%}55%{left:120%}100%{left:120%}}
-
+.power::before{content:"";position:absolute;top:0;left:0;right:0;height:48%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.20),transparent)}
+.power::after{content:"";position:absolute;top:-40%;left:-75%;width:55%;height:190%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.40),rgba(255,255,255,.06),transparent);
+  transform:rotate(12deg);animation:sheen 8s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%{left:-75%}55%{left:125%}100%{left:125%}}
 .power-row{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:rgba(255,255,255,.35);transition:.3s}
-.dot.on{background:radial-gradient(circle at 40% 35%,#fff,var(--accent) 62%);
-  box-shadow:0 0 0 4px rgba(124,92,255,.22),0 0 18px rgba(124,92,255,1);
-  animation:pulse 2s ease-in-out infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 9px rgba(124,92,255,.08),0 0 26px rgba(124,92,255,1)}}
+.dot.on{background:radial-gradient(circle at 40% 32%,#fff,var(--accent) 65%);
+  box-shadow:0 0 0 4px rgba(124,92,255,.20),0 0 18px var(--accent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 9px rgba(124,92,255,.06),0 0 26px var(--accent)}}
 .power-txt{flex:1;min-width:0}
-.power-txt .t1{font-size:15px;font-weight:800;letter-spacing:.03em;text-shadow:0 1px 8px rgba(0,0,0,.4)}
-.power-txt .t2{font-size:11px;color:var(--sub);margin-top:3px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.power-txt .t1{font-size:15px;font-weight:800;letter-spacing:.03em;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.power-txt .t2{font-size:11px;color:var(--sub);margin-top:3px;text-shadow:0 1px 8px rgba(0,0,0,.8)}
 
-/* ===== 玻璃开关 ===== */
+/* 开关 */
 .sw{position:relative;width:50px;height:29px;border-radius:15px;flex:none;cursor:pointer;
-  background:rgba(255,255,255,.10);
-  border:1px solid rgba(255,255,255,.30);
-  box-shadow:inset 0 1px 4px rgba(0,0,0,.35),inset 0 -1px 0 rgba(255,255,255,.28);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  transition:.28s}
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.26);
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.26);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:.28s}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
-  background:linear-gradient(160deg,#fff,rgba(255,255,255,.55));
-  box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 -1px 2px rgba(0,0,0,.12);
-  transition:.3s cubic-bezier(.34,1.56,.64,1)}
-.sw.on{background:linear-gradient(110deg,rgba(124,92,255,.55),rgba(34,211,238,.42));
-  border-color:rgba(210,190,255,.85);
-  box-shadow:inset 0 1px 6px rgba(0,0,0,.25),0 0 22px rgba(124,92,255,.75)}
-.sw.on::after{left:25px;background:linear-gradient(160deg,#fff,#DCD2FF);box-shadow:0 0 14px #fff,0 2px 6px rgba(0,0,0,.4)}
+  background:linear-gradient(160deg,#fff,rgba(255,255,255,.6));
+  box-shadow:0 2px 6px rgba(0,0,0,.5);transition:.3s cubic-bezier(.34,1.56,.64,1)}
+.sw.on{background:linear-gradient(110deg,rgba(124,92,255,.42),rgba(120,190,255,.28));
+  border-color:rgba(210,220,255,.7);box-shadow:inset 0 1px 6px rgba(0,0,0,.3),0 0 20px rgba(124,92,255,.6)}
+.sw.on::after{left:25px;background:linear-gradient(160deg,#fff,#E4DAFF);box-shadow:0 0 14px #fff,0 2px 6px rgba(0,0,0,.45)}
 
-/* ===== 页面 ===== */
+/* 页面 */
 .pages{flex:1;min-height:0;position:relative;overflow:hidden}
-.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:6px 14px 96px;
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:6px 14px 98px;
   opacity:0;visibility:hidden;transform:translateY(16px) scale(.985);
   transition:opacity .28s ease,transform .34s cubic-bezier(.22,1,.36,1),visibility .28s;
   scrollbar-width:none}
@@ -139,207 +100,205 @@ body{
 @keyframes rise{to{opacity:1;transform:none}}
 
 h1.page-title{font-size:22px;font-weight:800;letter-spacing:.09em;margin:10px 0 12px;
-  text-shadow:0 0 20px rgba(124,92,255,.65),0 2px 10px rgba(0,0,0,.6)}
+  text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 20px rgba(140,170,255,.35)}
 
-/* ===== 玻璃卡片（核心） ===== */
-.glass,.card{position:relative;border-radius:22px;padding:16px;margin-bottom:12px;
-  background:var(--glass);
-  border:1px solid rgba(255,255,255,.30);
+/* 玻璃卡片 */
+.card{position:relative;border-radius:22px;padding:16px;margin-bottom:12px;
+  background:var(--glass);border:1px solid rgba(255,255,255,.24);
   box-shadow:
-    0 12px 34px rgba(0,0,0,.46),
-    inset 0 1px 0 rgba(255,255,255,.66),
-    inset 0 -1px 0 rgba(255,255,255,.14),
-    inset 1px 0 0 rgba(255,255,255,.22),
-    inset -1px 0 0 rgba(255,255,255,.10);
-  backdrop-filter:blur(24px) saturate(185%) brightness(1.07);
-  -webkit-backdrop-filter:blur(24px) saturate(185%) brightness(1.07);
+    0 14px 38px rgba(0,0,0,.5),
+    inset 0 1px 0 rgba(255,255,255,.60),
+    inset 0 -1px 0 rgba(255,255,255,.12),
+    inset 1px 0 0 rgba(255,255,255,.18),
+    inset -1px 0 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(22px) saturate(125%) brightness(1.05);
+  -webkit-backdrop-filter:blur(22px) saturate(125%) brightness(1.05);
   overflow:hidden;isolation:isolate;transition:box-shadow .3s,border-color .3s,transform .18s}
-.card::before{content:"";position:absolute;top:0;left:0;right:0;height:46%;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.20),transparent);opacity:.9}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:44%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),transparent)}
 .card::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;
-  background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.28) 46%,transparent 62%);
+  background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.30) 46%,transparent 62%);
   transform:translateX(-120%);opacity:0}
 .card.tap::after{animation:sweep .7s ease-out forwards}
 @keyframes sweep{0%{transform:translateX(-120%);opacity:.9}100%{transform:translateX(120%);opacity:0}}
-/* 点一下发光：彩色折射晕 */
-.card.lit{border-color:rgba(255,255,255,.62);
+.card.lit{border-color:rgba(255,255,255,.55);
   box-shadow:
-    0 0 0 1px rgba(255,255,255,.35),
-    0 0 28px rgba(124,92,255,.75),
-    0 0 56px rgba(34,211,238,.35),
-    0 18px 46px rgba(0,0,0,.5),
+    0 0 0 1px rgba(255,255,255,.30),
+    0 0 26px rgba(150,180,255,.55),
+    0 0 60px rgba(124,92,255,.28),
+    0 18px 46px rgba(0,0,0,.55),
     inset 0 1px 0 rgba(255,255,255,.85),
-    inset 0 0 26px rgba(180,150,255,.35)}
+    inset 0 0 26px rgba(200,220,255,.22)}
 .ripple{position:absolute;border-radius:50%;pointer-events:none;z-index:2;
-  background:radial-gradient(circle,rgba(255,255,255,.75),rgba(160,140,255,.35) 40%,transparent 70%);
+  background:radial-gradient(circle,rgba(255,255,255,.7),rgba(180,205,255,.28) 42%,transparent 70%);
   transform:scale(0);opacity:1;animation:rip .7s ease-out forwards;mix-blend-mode:screen}
 @keyframes rip{to{transform:scale(2.6);opacity:0}}
 
 .label{font-size:12px;font-weight:800;letter-spacing:.08em;margin:14px 0 7px;
-  display:flex;align-items:center;gap:8px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+  display:flex;align-items:center;gap:8px;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 .label::before{content:"";width:3px;height:13px;border-radius:2px;
-  background:linear-gradient(180deg,#fff,var(--accent),var(--cy));
-  box-shadow:0 0 12px rgba(124,92,255,.95),0 0 22px rgba(34,211,238,.55)}
+  background:linear-gradient(180deg,#fff,rgba(150,180,255,.9));box-shadow:0 0 12px rgba(160,190,255,.75)}
 .label:first-child{margin-top:0}
-.hint{font-size:11px;color:var(--sub);line-height:1.7;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.hint{font-size:11px;color:var(--sub);line-height:1.7;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 
-/* ===== 输入：玻璃凹槽 ===== */
+/* 输入 */
 .field{display:flex;align-items:center;gap:10px;margin:8px 0}
 .field .name{flex:1;font-size:12.5px;color:rgba(255,255,255,.86)}
 .inp{width:104px;text-align:right;font-size:13px;color:#fff;
-  background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(255,255,255,.06));
-  border:1px solid rgba(255,255,255,.26);border-radius:12px;padding:9px 11px;outline:none;
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.22);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  transition:.2s;font-family:inherit}
-.inp:focus{border-color:rgba(210,190,255,.9);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 3px rgba(124,92,255,.28),0 0 22px rgba(124,92,255,.5)}
+  background:linear-gradient(180deg,rgba(0,0,0,.30),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:9px 11px;outline:none;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.18);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:.2s;font-family:inherit}
+.inp:focus{border-color:rgba(200,215,255,.85);box-shadow:inset 0 2px 8px rgba(0,0,0,.4),0 0 0 3px rgba(124,92,255,.22),0 0 20px rgba(124,92,255,.45)}
 .inp.wide{width:100%;text-align:left}
 .field .unit{font-size:11px;color:var(--dim)}
 
-/* ===== 主按钮：玻璃 + 折射彩边 ===== */
-.btn{position:relative;display:block;width:100%;border:1px solid rgba(255,255,255,.38);
+/* 按钮 */
+.btn{position:relative;display:block;width:100%;border:1px solid rgba(255,255,255,.34);
   border-radius:16px;padding:15px;margin-top:12px;font-family:inherit;font-size:15px;font-weight:800;
   letter-spacing:.04em;color:#fff;
-  background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(124,92,255,.42) 45%,rgba(34,211,238,.34));
-  box-shadow:
-    0 12px 30px rgba(80,50,200,.5),
-    inset 0 1px 0 rgba(255,255,255,.85),
-    inset 0 -1px 0 rgba(255,255,255,.18);
-  backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);
-  overflow:hidden;isolation:isolate;transition:transform .12s,box-shadow .25s;
-  text-shadow:0 1px 8px rgba(0,0,0,.4)}
+  background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(124,92,255,.34) 48%,rgba(90,160,255,.26));
+  box-shadow:0 12px 30px rgba(40,40,90,.55),inset 0 1px 0 rgba(255,255,255,.80),inset 0 -1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%);
+  overflow:hidden;isolation:isolate;transition:transform .12s,box-shadow .25s;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .btn:active{transform:scale(.975);
-  box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 30px rgba(124,92,255,1),0 0 60px rgba(34,211,238,.45),inset 0 1px 0 #fff}
+  box-shadow:0 0 0 1px rgba(255,255,255,.6),0 0 28px rgba(140,180,255,.9),inset 0 1px 0 #fff}
 .btn::before{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);
-  transform:skewX(-16deg);animation:bsheen 3.4s ease-in-out infinite}
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.70),transparent);
+  transform:skewX(-16deg);animation:bsheen 3.6s ease-in-out infinite}
 @keyframes bsheen{0%{left:-70%}46%{left:125%}100%{left:125%}}
-.btn.ghost{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.34);
-  color:#E8E2FF;font-weight:600;font-size:13px;padding:13px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.35)}
+.btn.ghost{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.30);
+  color:#EDF3FF;font-weight:600;font-size:13px;padding:13px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.4)}
 .btn.ghost::before{display:none}
 
-/* ===== 胶囊 ===== */
+/* 胶囊 */
 .chips{display:flex;gap:9px;margin:9px 0 4px;flex-wrap:wrap}
-.chip{position:relative;flex:1;min-width:76px;text-align:center;font-size:12.5px;padding:11px 8px;
-  border-radius:13px;border:1px solid rgba(255,255,255,.24);color:rgba(255,255,255,.62);
-  background:rgba(255,255,255,.06);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+.chip{flex:1;min-width:76px;text-align:center;font-size:12.5px;padding:11px 8px;border-radius:13px;
+  border:1px solid rgba(255,255,255,.20);color:rgba(255,255,255,.62);background:rgba(255,255,255,.05);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:.25s}
-.chip.on{color:#fff;font-weight:700;border-color:rgba(255,255,255,.65);
-  background:linear-gradient(110deg,rgba(124,92,255,.65),rgba(34,211,238,.45),rgba(244,114,182,.35));
-  box-shadow:0 0 0 1px rgba(255,255,255,.3),0 8px 24px rgba(100,70,220,.55),inset 0 1px 0 #fff,inset 0 0 18px rgba(255,255,255,.25)}
+.chip.on{color:#fff;font-weight:700;border-color:rgba(255,255,255,.60);
+  background:linear-gradient(110deg,rgba(124,92,255,.50),rgba(120,190,255,.32));
+  box-shadow:0 0 0 1px rgba(255,255,255,.25),0 8px 24px rgba(80,90,200,.45),inset 0 1px 0 #fff}
 .chip:active{transform:scale(.97)}
 
-/* ===== 数字 ===== */
-.big{font-size:42px;font-weight:800;line-height:1.05;letter-spacing:.01em;
-  background:linear-gradient(100deg,#fff,#E3D9FF 38%,#A9F3FF);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 16px rgba(140,120,255,.55))}
+/* 条项 */
 .kv{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;
-  border-bottom:1px solid rgba(255,255,255,.14);font-size:12.5px}
+  border-bottom:1px solid rgba(255,255,255,.12);font-size:12.5px}
 .kv:last-child{border-bottom:0}
 .kv .k{color:var(--sub)}
 .kv .v{color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
 
-/* ===== 控制台：暗玻璃 ===== */
+/* 控制台 */
 .console{height:168px;overflow-y:auto;border-radius:16px;padding:12px;font-size:11.5px;line-height:1.75;
-  background:linear-gradient(180deg,rgba(6,6,16,.55),rgba(10,8,24,.42));
-  border:1px solid rgba(255,255,255,.18);
-  box-shadow:inset 0 2px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16);
+  background:linear-gradient(180deg,rgba(6,8,16,.62),rgba(8,10,20,.48));
+  border:1px solid rgba(255,255,255,.15);
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   font-family:"JetBrains Mono",ui-monospace,monospace;scrollbar-width:none}
 .console::-webkit-scrollbar{display:none}
-.console .ln{opacity:0;transform:translateX(-8px);animation:inln .3s ease forwards;white-space:pre-wrap;word-break:break-all;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.console .ln{opacity:0;transform:translateX(-8px);animation:inln .3s ease forwards;white-space:pre-wrap;word-break:break-all}
 @keyframes inln{to{opacity:1;transform:none}}
 .console .ok{color:#9BF7FF}
 .console .warn{color:#FFD08A}
 .console .dim{color:rgba(255,255,255,.45)}
-.console .sys{color:#DCCEFF}
+.console .sys{color:#D9E6FF}
 
-/* ===== 进度：玻璃液柱 ===== */
-.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin:12px 0 6px;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.25)}
+/* 进度 */
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.10);overflow:hidden;margin:12px 0 6px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.22)}
 .bar i{display:block;height:100%;width:0%;border-radius:3px;
-  background:linear-gradient(90deg,#fff,#7C5CFF 40%,#22D3EE);
-  box-shadow:0 0 14px rgba(124,92,255,.95),0 0 26px rgba(34,211,238,.65);
-  transition:width .5s cubic-bezier(.22,1,.36,1)}
+  background:linear-gradient(90deg,#fff,#8FA8FF,#7C5CFF);
+  box-shadow:0 0 14px rgba(150,180,255,.9);transition:width .5s cubic-bezier(.22,1,.36,1)}
 
 .rowsw{display:flex;align-items:center;justify-content:space-between;padding:10px 0;
-  border-bottom:1px solid rgba(255,255,255,.13)}
+  border-bottom:1px solid rgba(255,255,255,.12)}
 .rowsw:last-child{border-bottom:0}
 .rowsw .n{font-size:12.5px;color:rgba(255,255,255,.88)}
 
-/* ===== 悬浮窗预览 ===== */
+/* 悬浮窗预览 */
 .ovwrap{display:grid;place-items:center;padding:10px 0 6px}
 .ov{width:252px;border-radius:20px;padding:13px 15px;
-  background:linear-gradient(140deg,rgba(255,255,255,.20),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12));
-  border:1px solid rgba(255,255,255,.38);
-  box-shadow:0 22px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 24px rgba(180,150,255,.18);
-  backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
+  background:linear-gradient(140deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 55%,rgba(255,255,255,.10));
+  border:1px solid rgba(255,255,255,.32);
+  box-shadow:0 22px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.70);
+  backdrop-filter:blur(22px) saturate(130%);-webkit-backdrop-filter:blur(22px) saturate(130%);
   animation:hover 5s ease-in-out infinite}
 @keyframes hover{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-9px) rotate(.4deg)}}
 .ov .hd{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub)}
-.ov .num{font-size:31px;font-weight:800;margin:2px 0 0;color:#fff;text-shadow:0 0 18px rgba(160,140,255,.8)}
+.ov .num{font-size:31px;font-weight:800;margin:2px 0 0;color:#fff;text-shadow:0 0 18px rgba(200,220,255,.7)}
 .ov .st{font-size:10.5px;color:#9BF7FF;margin-bottom:9px}
 .ov .r{display:flex;gap:9px}
 .ov .r div{flex:1;text-align:center;font-size:11px;padding:8px 0;border-radius:10px;
-  border:1px solid rgba(255,255,255,.34);color:#fff;background:rgba(255,255,255,.10);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  border:1px solid rgba(255,255,255,.30);color:#fff;background:rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 
-/* ===== 我的 ===== */
+/* 我的 */
 .avatar{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:22px;font-weight:800;
-  background:linear-gradient(140deg,rgba(255,255,255,.55),rgba(124,92,255,.7));
-  border:1px solid rgba(255,255,255,.6);
-  box-shadow:0 10px 26px rgba(100,70,220,.55),inset 0 1px 0 #fff}
+  background:linear-gradient(140deg,rgba(255,255,255,.5),rgba(124,92,255,.6));
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 10px 26px rgba(40,40,90,.55),inset 0 1px 0 #fff}
 .me{display:flex;gap:14px;align-items:center}
 .me .nm{font-size:16px;font-weight:800}
 .me .sub{font-size:11px;color:var(--sub);margin-top:4px}
 .dots{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:12px}
-.color{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.28);position:relative;
-  box-shadow:inset 0 2px 4px rgba(255,255,255,.6),0 6px 16px rgba(0,0,0,.4);transition:.2s}
+.color{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.25);position:relative;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.55),0 6px 16px rgba(0,0,0,.45);transition:.2s}
 .color.on{border-color:#fff;transform:scale(1.08);
-  box-shadow:0 0 0 3px rgba(255,255,255,.18),0 0 22px currentColor,inset 0 2px 4px rgba(255,255,255,.7)}
+  box-shadow:0 0 0 3px rgba(255,255,255,.16),0 0 20px currentColor,inset 0 2px 4px rgba(255,255,255,.6)}
 
-/* ===== 底部导航：玻璃条 ===== */
-.nav{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
-  border-top:1px solid rgba(255,255,255,.30);
-  box-shadow:0 -10px 34px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6);
-  backdrop-filter:blur(26px) saturate(185%);-webkit-backdrop-filter:blur(26px) saturate(185%)}
+/* 玻璃水滴（覆盖在卡片上，真实放大背景） */
+.drop{position:absolute;border-radius:50%;pointer-events:none;z-index:3;
+  background-image:url(bg.jpg);background-repeat:no-repeat;background-size:1000px auto;
+  box-shadow:
+    inset 0 -6px 14px rgba(0,0,0,.55),
+    inset 0 6px 12px rgba(255,255,255,.45),
+    inset 0 0 0 1px rgba(255,255,255,.28),
+    0 8px 18px rgba(0,0,0,.45);
+  mix-blend-mode:screen;opacity:.92}
+.drop::after{content:"";position:absolute;left:22%;top:14%;width:32%;height:22%;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,.15) 70%,transparent);
+  filter:blur(1px)}
+
+/* 底部导航 */
+.nav{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+  border-top:1px solid rgba(255,255,255,.26);
+  box-shadow:0 -10px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.55);
+  backdrop-filter:blur(26px) saturate(130%);-webkit-backdrop-filter:blur(26px) saturate(130%)}
 .nav .row{position:relative;display:flex}
 .pill{position:absolute;top:4px;height:40px;border-radius:20px;z-index:0;
-  background:linear-gradient(110deg,rgba(255,255,255,.28),rgba(124,92,255,.35),rgba(34,211,238,.26));
-  border:1px solid rgba(255,255,255,.55);
-  box-shadow:0 0 22px rgba(124,92,255,.55),inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 20px rgba(255,255,255,.2);
+  background:linear-gradient(110deg,rgba(255,255,255,.24),rgba(150,180,255,.28));
+  border:1px solid rgba(255,255,255,.50);
+  box-shadow:0 0 22px rgba(150,180,255,.40),inset 0 1px 0 rgba(255,255,255,.85);
   transition:transform .34s cubic-bezier(.22,1,.36,1),width .3s}
 .tab{position:relative;z-index:1;flex:1;text-align:center;font-size:12px;padding:13px 0;
-  color:rgba(255,255,255,.56);transition:color .25s,transform .25s}
-.tab.on{color:#fff;font-weight:800;transform:scale(1.06);text-shadow:0 0 16px rgba(255,255,255,.8),0 0 26px rgba(124,92,255,.9)}
+  color:rgba(255,255,255,.55);transition:color .25s,transform .25s}
+.tab.on{color:#fff;font-weight:800;transform:scale(1.06);text-shadow:0 0 16px rgba(255,255,255,.75)}
 .tab .em{display:block;font-size:13px;margin-bottom:2px}
 
 .toast{position:fixed;left:50%;bottom:108px;transform:translate(-50%,18px);z-index:9;
   padding:10px 18px;border-radius:14px;font-size:12px;color:#fff;
-  background:linear-gradient(140deg,rgba(255,255,255,.22),rgba(255,255,255,.06));
-  border:1px solid rgba(255,255,255,.45);
-  box-shadow:0 12px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.7),0 0 24px rgba(124,92,255,.35);
-  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  background:rgba(30,36,52,.72);border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 12px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.6);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
   opacity:0;pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.22,1,.36,1)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:6px;color:#BFF6FF;margin-left:8px;vertical-align:3px;
-  border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+.tag{display:inline-block;font-size:10px;padding:3px 7px;border-radius:6px;color:#CFE6FF;margin-left:8px;vertical-align:3px;
+  border:1px solid rgba(255,255,255,.30);background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 </style>
 </head>
 <body>
-<div class="bg"><div class="streak"></div><div class="grid"></div></div>
+<canvas id="gl"></canvas>
+<div class="veil"></div>
 
 <div class="wrap">
   <div class="top">
     <div class="brand">BLTH</div>
-    <div class="badge">GLASS</div>
+    <div class="badge">REFRACT</div>
     <div class="spacer"></div>
-    <div class="icon-btn" onclick="toast('玻璃版：纯 UI 演示')">?</div>
+    <div class="icon-btn" onclick="toast('照片背景 + 真折射（WebGL）')">?</div>
   </div>
 
   <div class="power">
@@ -450,18 +409,18 @@ h1.page-title{font-size:22px;font-weight:800;letter-spacing:.09em;margin:10px 0 
         <div class="card">
           <div class="me">
             <div class="avatar">豆</div>
-            <div><div class="nm">豆包</div><div class="sub">玻璃版 UI 演示 · 与真实模块无关</div></div>
+            <div><div class="nm">豆包</div><div class="sub">折射玻璃演示 · 与真实模块无关</div></div>
           </div>
         </div>
         <div class="card">
           <div class="label">强调色</div>
-          <div class="hint">点一下换主题色，整块玻璃的折射色会跟着变。</div>
+          <div class="hint">点一下换强调色，开关与按钮会跟着变。</div>
           <div class="dots" id="dots"></div>
         </div>
         <div class="card">
-          <div class="kv"><span class="k">版本</span><span class="v">1.1.0-glass</span></div>
+          <div class="kv"><span class="k">版本</span><span class="v">1.2.0-refract</span></div>
           <div class="kv"><span class="k">包名</span><span class="v">com.blth.danmaku.demo</span></div>
-          <div class="kv"><span class="k">性质</span><span class="v">纯网页壳 · 不含发送</span></div>
+          <div class="kv"><span class="k">背景</span><span class="v">照片 + WebGL 折射</span></div>
         </div>
       </div>
     </section>
@@ -482,10 +441,193 @@ h1.page-title{font-size:22px;font-weight:800;letter-spacing:.09em;margin:10px 0 
 <div class="toast" id="toast"></div>
 
 <script>
+/* ================= WebGL：照片 + 水滴真实折射 ================= */
+(function(){
+  const cv = document.getElementById('gl');
+  const gl = cv.getContext('webgl', {antialias:false, alpha:false, premultipliedAlpha:false})
+          || cv.getContext('experimental-webgl');
+  if(!gl){ document.body.style.background = "url(bg.jpg) center/cover no-repeat"; return; }
+
+  const VS = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }
+  `;
+  const FS = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uTex;
+    uniform vec2  uRes;
+    uniform float uTime;
+    uniform vec4  uDrops[10];
+
+    vec3 texAt(vec2 p){ return texture2D(uTex, clamp(p, 0.002, 0.998)).rgb; }
+
+    void main(){
+      vec2 uv = vUv;
+      float aspect = uRes.x / uRes.y;
+      vec2 offMain = vec2(0.0);
+      float magnify = 1.0;
+      float spec = 0.0;
+      float rim = 0.0;
+
+      for(int i = 0; i < 10; i++){
+        vec4 dr = uDrops[i];
+        if(dr.z <= 0.0) continue;
+        vec2 p = uv - dr.xy;
+        p.x *= aspect;
+        float d = length(p);
+        float r = dr.z;
+        if(d < r * 1.30){
+          float q = d / r;
+          float z = sqrt(max(0.0, 1.0 - min(q * q, 1.0)));
+          vec3 n = vec3(normalize(p + 1e-5) * min(q, 1.0), z);
+
+          // 边缘环：光线弯折最狠的地方
+          float ring = smoothstep(0.50, 0.92, q) * (1.0 - smoothstep(1.00, 1.26, q));
+          vec2 dir = normalize(p + 1e-5);
+          offMain += dir * (ring * 0.032 * dr.w);
+
+          // 球面放大
+          magnify *= 1.0 - 0.30 * dr.w * exp(-q * q * 2.2);
+
+          // 左上方光源的镜面高光
+          vec3 L = normalize(vec3(-0.45, 0.55, 0.70));
+          spec += pow(max(dot(L, n), 0.0), 26.0) * dr.w;
+          rim  += pow(1.0 - z, 3.0) * ring * dr.w;
+        }
+      }
+
+      vec2 base = uv + offMain;
+      vec2 zoomed = vec2(0.5) + (base - vec2(0.5)) * magnify;
+
+      // 色散：R/G/B 三个通道偏移不同
+      vec2 disp = offMain * 0.9;
+      vec3 col;
+      col.r = texAt(zoomed + disp * 1.16).r;
+      col.g = texAt(zoomed + disp * 1.00).g;
+      col.b = texAt(zoomed + disp * 0.84).b;
+
+      col += vec3(1.0) * spec * 0.55;
+      col += vec3(0.78, 0.86, 1.0) * rim * 0.30;
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  function sh(type, src){
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.log(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(prog, 'aPos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(prog, 'uRes');
+  const uTime = gl.getUniformLocation(prog, 'uTime');
+  const uDrops = gl.getUniformLocation(prog, 'uDrops');
+
+  // 背景照片
+  const tex = gl.createTexture();
+  const img = new Image();
+  img.onload = ()=>{
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    draw();
+  };
+  img.src = 'bg.jpg';
+
+  // 水滴：位置/半径（半径按屏幕短边归一），强度
+  const drops = [];
+  function seedDrops(){
+    const base = [
+      [0.16,0.13,0.045,.9],[0.78,0.09,0.030,.8],[0.90,0.30,0.052,.95],
+      [0.12,0.44,0.034,.8],[0.66,0.47,0.062,.9],[0.30,0.66,0.046,.85],
+      [0.86,0.72,0.036,.8],[0.50,0.86,0.055,.9],[0.20,0.90,0.030,.75],[0.72,0.96,0.040,.8]
+    ];
+    drops.length = 0;
+    base.forEach(d=>drops.push({x:d[0], y:d[1], r:d[2], s:d[3], ph:Math.random()*6.28}));
+  }
+  seedDrops();
+
+  let W = 0, H = 0;
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.floor(innerWidth * dpr);
+    H = Math.floor(innerHeight * dpr);
+    cv.width = W; cv.height = H;
+    gl.viewport(0, 0, W, H);
+    gl.uniform2f(uRes, W, H);
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  const data = new Float32Array(40);
+  let t0 = performance.now(), last = 0;
+  function draw(){
+    requestAnimationFrame(draw);
+    const now = performance.now();
+    if(now - last < 30) return;           // 限到约 33fps，省电
+    last = now;
+    const t = (now - t0) / 1000;
+
+    for(let i = 0; i < 10; i++){
+      const d = drops[i];
+      // 轻微漂移 + 呼吸，模拟水滴流动
+      const x = d.x + Math.sin(t * 0.35 + d.ph) * 0.006;
+      const y = d.y + Math.cos(t * 0.28 + d.ph) * 0.005;
+      const r = d.r * (1 + Math.sin(t * 0.5 + d.ph) * 0.06);
+      data[i*4] = x; data[i*4+1] = y;
+      data[i*4+2] = r;
+      data[i*4+3] = d.s;
+    }
+    gl.uniform1f(uTime, t);
+    gl.uniform4fv(uDrops, data);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+})();
+
+/* ================= 卡片上的玻璃水滴（放大背景） ================= */
+(function(){
+  const spots = [
+    [0.10,0.16,46],[0.83,0.10,30],[0.94,0.42,26],[0.06,0.52,20],
+    [0.90,0.66,34],[0.72,0.93,24],[0.16,0.82,22]
+  ];
+  const pages = document.querySelectorAll('.page');
+  pages.forEach(p=>{
+    spots.forEach(s=>{
+      const d = document.createElement('i');
+      d.className = 'drop';
+      d.style.width = s[2] + 'px';
+      d.style.height = s[2] + 'px';
+      d.style.left = (s[0] * 100) + '%';
+      d.style.top = (s[1] * 100) + '%';
+      d.style.backgroundPosition = (-s[0] * 700) + 'px ' + (-s[1] * 1200) + 'px';
+      p.appendChild(d);
+    });
+  });
+})();
+
+/* ================= 以下为纯 UI 交互 ================= */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
-/* ===== 导航 ===== */
 let cur = 0;
 function setPage(i){
   cur = i;
@@ -501,7 +643,6 @@ $$('.tab').forEach(t=>t.addEventListener('click',()=>setPage(+t.dataset.i)));
 addEventListener('resize',()=>setPage(cur));
 addEventListener('load',()=>setPage(0));
 
-/* ===== 提示 ===== */
 let tTimer;
 function toast(msg){
   const el = $('#toast');
@@ -510,13 +651,11 @@ function toast(msg){
   tTimer = setTimeout(()=>el.classList.remove('show'), 1800);
 }
 
-/* ===== 玻璃点击：高光扫过 + 发光 + 水波 ===== */
 document.addEventListener('pointerdown', e=>{
   const card = e.target.closest('.card');
   if(!card) return;
   card.classList.add('tap');
   setTimeout(()=>card.classList.remove('tap'), 800);
-
   const r = card.getBoundingClientRect();
   const rip = document.createElement('span');
   rip.className = 'ripple';
@@ -526,13 +665,11 @@ document.addEventListener('pointerdown', e=>{
   rip.style.top = (e.clientY - r.top - size/2) + 'px';
   card.appendChild(rip);
   setTimeout(()=>rip.remove(), 720);
-
   card.classList.add('lit');
   clearTimeout(card._litT);
   card._litT = setTimeout(()=>card.classList.remove('lit'), 900);
 });
 
-/* ===== 电源 ===== */
 let powerOn = false;
 function togglePower(){
   powerOn = !powerOn;
@@ -546,14 +683,12 @@ function togglePower(){
   toast(powerOn ? '已开启（演示）' : '已关闭（演示）');
 }
 
-/* ===== 档位 ===== */
 $('#chips').addEventListener('click', e=>{
   if(!e.target.classList.contains('chip')) return;
   $$('#chips .chip').forEach(c=>c.classList.remove('on'));
   e.target.classList.add('on');
 });
 
-/* ===== 主题色 ===== */
 const COLORS = ['#7C5CFF','#3B82F6','#22D3EE','#10B981','#F59E0B','#F472B6',
                 '#EF4444','#A855F7','#84CC16','#14B8A6','#F97316','#E879F9'];
 const dots = $('#dots');
@@ -565,12 +700,11 @@ COLORS.forEach((c,i)=>{
     $$('.color').forEach(x=>x.classList.remove('on'));
     d.classList.add('on');
     document.documentElement.style.setProperty('--accent', c);
-    toast('主题色已切换（演示）');
+    toast('强调色已切换（演示）');
   };
   dots.appendChild(d);
 });
 
-/* ===== 演示发送 ===== */
 let timer = null, tick = 0, total = 0, ok = 0, fail = 0, t0 = 0, clock = null;
 const MSGS = ['雨说体育徐静雨','徐静雨老师好','静雨说球真准','来了来了','这波必须支持'];
 
@@ -585,8 +719,7 @@ function log(text, cls){
 }
 function clearAll(){
   $('#console').innerHTML = '<div class="ln dim">已清空…</div>';
-  total=ok=fail=0; paint(); stopDemo();
-  toast('已清空');
+  total=ok=fail=0; paint(); stopDemo(); toast('已清空');
 }
 function paint(){
   $('#statSend').textContent = total + ' 条';
@@ -598,15 +731,13 @@ function startDemo(){
   if(!powerOn){ toast('先把上面的总开关打开'); return; }
   if(timer){ stopDemo(); return; }
   $('#sendBtn').textContent = '停止演示';
-  const rooms = 3, per = 4;
   tick = 0; t0 = Date.now();
-  log('> 演示开始：' + rooms + ' 个房间 / 每房 ' + per + ' 条', 'sys');
+  log('> 演示开始：3 个房间 / 每房 4 条', 'sys');
   log('> 身份：本机 Cookie（演示里不存在）', 'dim');
   clock = setInterval(()=>{
     const s = Math.floor((Date.now()-t0)/1000);
     $('#statTime').textContent = String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
   }, 500);
-
   timer = setInterval(()=>{
     tick++; total++;
     const room = [23722638,21669525,31306322][tick % 3];
@@ -616,13 +747,8 @@ function startDemo(){
       log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → 跳过（未开播）', 'warn');
     } else {
       const code = (tick % 11 === 0) ? 10030 : 0;
-      if(code === 0){
-        ok++;
-        log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → code=0 成功', 'ok');
-      } else {
-        fail++;
-        log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → code='+code+' 频率限制', 'warn');
-      }
+      if(code === 0){ ok++; log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → code=0 成功', 'ok'); }
+      else { fail++; log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → code='+code+' 频率限制', 'warn'); }
     }
     paint();
     if(tick >= 12){ log('> 演示结束：成功 '+ok+' / 失败 '+fail, 'sys'); stopDemo(); }
@@ -634,7 +760,7 @@ function stopDemo(){
   $('#sendBtn').textContent = '开始演示发送';
   $('#liveBar').style.width = '0%';
 }
-setTimeout(()=>toast('玻璃版：点卡片看高光和水波'), 900);
+setTimeout(()=>toast('照片背景 + 真折射：点卡片看发光'), 900);
 </script>
 </body>
 </html>
