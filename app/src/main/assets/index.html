@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>BLTH 弹幕 Demo</title>
+<style>
+:root{
+  --accent:#7C5CFF;
+  --accent-2:#22D3EE;
+  --pink:#F472B6;
+  --bg:#06050C;
+  --card:rgba(20,14,38,.72);
+  --line:rgba(124,92,255,.38);
+  --txt:#F2EEFF;
+  --sub:#9AA0BF;
+  --dim:#6E7090;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(circle at 86% 8%, rgba(124,92,255,.28), transparent 46%),
+             radial-gradient(circle at 4% 72%, rgba(34,211,238,.18), transparent 52%),
+             radial-gradient(circle at 62% 104%, rgba(244,114,182,.14), transparent 50%),
+             linear-gradient(180deg,#0C0818 0%,#07060E 46%,#05050A 100%);
+  color:var(--txt);
+  font-family:"HarmonyOS Sans SC","MiSans","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+  height:100vh;
+  display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 0 0;
+}
+/* 漂浮光斑 */
+.blob{position:fixed;border-radius:50%;filter:blur(46px);pointer-events:none;z-index:0;opacity:.55}
+.b1{width:210px;height:210px;left:-60px;top:14%;background:#7C5CFF;animation:float1 16s ease-in-out infinite}
+.b2{width:170px;height:170px;right:-50px;top:52%;background:#22D3EE;animation:float2 19s ease-in-out infinite}
+.b3{width:150px;height:150px;left:38%;bottom:-60px;background:#F472B6;animation:float1 22s ease-in-out infinite reverse}
+@keyframes float1{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(28px,-34px,0) scale(1.12)}}
+@keyframes float2{0%,100%{transform:translate3d(0,0,0) scale(1.04)}50%{transform:translate3d(-30px,26px,0) scale(.94)}}
+
+.wrap{position:relative;z-index:1;display:flex;flex-direction:column;height:100%;min-height:0}
+
+/* 顶栏 */
+.top{display:flex;align-items:center;gap:10px;padding:16px 18px 8px}
+.brand{font-size:19px;font-weight:800;letter-spacing:.06em;
+  background:linear-gradient(96deg,#fff 10%,#C8B6FF 50%,#7BE7F7 92%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.badge{font-size:9px;letter-spacing:.14em;padding:3px 7px;border-radius:6px;color:#B9A6FF;
+  border:1px solid rgba(124,92,255,.5);background:rgba(124,92,255,.12)}
+.top .spacer{flex:1}
+.icon-btn{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);font-size:14px;color:#C9C4E4}
+.icon-btn:active{transform:scale(.94);background:rgba(124,92,255,.22)}
+
+/* 电源卡：锥形渐变流光描边 */
+.power{position:relative;margin:10px 14px 6px;padding:14px;border-radius:20px;
+  background:linear-gradient(160deg,rgba(26,18,50,.88),rgba(10,8,18,.86));
+  box-shadow:0 10px 34px rgba(0,0,0,.5)}
+.power::before{content:"";position:absolute;inset:-1px;border-radius:21px;padding:1px;
+  background:conic-gradient(from var(--a,0deg),rgba(124,92,255,.15),rgba(124,92,255,.9),rgba(34,211,238,.8),rgba(244,114,182,.55),rgba(124,92,255,.15));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:spin 6s linear infinite;pointer-events:none}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+.power-row{display:flex;align-items:center;gap:12px}
+.dot{width:9px;height:9px;border-radius:50%;background:#5b5f78;flex:none;transition:.3s}
+.dot.on{background:#7C5CFF;box-shadow:0 0 0 4px rgba(124,92,255,.16),0 0 14px rgba(124,92,255,.9);
+  animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(124,92,255,.14),0 0 10px rgba(124,92,255,.7)}
+  50%{box-shadow:0 0 0 7px rgba(124,92,255,.06),0 0 20px rgba(124,92,255,1)}}
+.power-txt{flex:1;min-width:0}
+.power-txt .t1{font-size:15px;font-weight:700;letter-spacing:.02em}
+.power-txt .t2{font-size:11px;color:var(--sub);margin-top:2px}
+
+/* 开关 */
+.sw{position:relative;width:48px;height:28px;border-radius:14px;flex:none;
+  background:#221D38;border:1px solid rgba(255,255,255,.08);transition:.28s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:#6E7090;transition:.28s cubic-bezier(.34,1.56,.64,1)}
+.sw.on{background:rgba(124,92,255,.28);border-color:rgba(124,92,255,.55);
+  box-shadow:inset 0 0 14px rgba(124,92,255,.35)}
+.sw.on::after{left:24px;background:linear-gradient(135deg,#A78BFF,#22D3EE);box-shadow:0 0 12px rgba(124,92,255,.9)}
+
+/* 内容区 */
+.pages{flex:1;min-height:0;position:relative;overflow:hidden}
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:8px 14px 90px;
+  opacity:0;visibility:hidden;transform:translateY(14px) scale(.99);
+  transition:opacity .28s ease,transform .32s cubic-bezier(.22,1,.36,1),visibility .28s;
+  scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.active{opacity:1;visibility:visible;transform:none}
+.page .stagger>*{opacity:0;transform:translateY(16px)}
+.page.active .stagger>*{animation:rise .5s cubic-bezier(.22,1,.36,1) forwards}
+.page.active .stagger>*:nth-child(1){animation-delay:.02s}
+.page.active .stagger>*:nth-child(2){animation-delay:.08s}
+.page.active .stagger>*:nth-child(3){animation-delay:.14s}
+.page.active .stagger>*:nth-child(4){animation-delay:.2s}
+.page.active .stagger>*:nth-child(5){animation-delay:.26s}
+.page.active .stagger>*:nth-child(6){animation-delay:.32s}
+.page.active .stagger>*:nth-child(7){animation-delay:.38s}
+@keyframes rise{to{opacity:1;transform:none}}
+
+h1.page-title{font-size:22px;font-weight:800;letter-spacing:.08em;margin:12px 0 12px;
+  text-shadow:0 0 18px rgba(124,92,255,.45)}
+.card{position:relative;border-radius:20px;padding:16px;margin-bottom:12px;
+  background:linear-gradient(180deg,rgba(24,17,48,.82),rgba(10,8,18,.9));
+  border:1px solid rgba(124,92,255,.32);
+  box-shadow:0 12px 30px rgba(0,0,0,.42),0 0 0 1px rgba(255,255,255,.03) inset}
+.card.glass{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:linear-gradient(180deg,rgba(30,22,58,.55),rgba(10,8,18,.62))}
+.card+.card{margin-top:0}
+.label{font-size:12px;font-weight:700;letter-spacing:.07em;color:#F3EEFF;margin:14px 0 6px;
+  display:flex;align-items:center;gap:8px}
+.label::before{content:"";width:3px;height:12px;border-radius:2px;
+  background:linear-gradient(180deg,#A78BFF,#22D3EE);box-shadow:0 0 10px rgba(124,92,255,.8)}
+.label:first-child{margin-top:0}
+.hint{font-size:11px;color:var(--sub);line-height:1.65}
+
+/* 输入 */
+.field{display:flex;align-items:center;gap:10px;margin:6px 0}
+.field .name{flex:1;font-size:12.5px;color:#C9C4E4}
+.inp{width:104px;text-align:right;font-size:13px;color:var(--txt);
+  background:linear-gradient(180deg,#0A0814,#0D0B18);
+  border:1px solid rgba(124,92,255,.35);border-radius:11px;padding:8px 10px;outline:none;
+  transition:.2s;font-family:inherit}
+.inp:focus{border-color:rgba(124,92,255,.85);box-shadow:0 0 0 3px rgba(124,92,255,.16)}
+.inp.wide{width:100%;text-align:left}
+.field .unit{font-size:11px;color:var(--dim)}
+
+/* 主按钮 */
+.btn{position:relative;display:block;width:100%;border:0;border-radius:14px;
+  padding:14px;margin-top:10px;font-family:inherit;font-size:15px;font-weight:700;letter-spacing:.03em;
+  color:#fff;background:linear-gradient(135deg,#A78BFF,#7C5CFF 42%,#22D3EE);
+  box-shadow:0 8px 26px rgba(124,92,255,.42),0 1px 0 rgba(255,255,255,.35) inset;
+  overflow:hidden;transition:transform .12s,box-shadow .2s}
+.btn:active{transform:scale(.975);box-shadow:0 4px 14px rgba(124,92,255,.5)}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);
+  transform:skewX(-18deg);animation:sheen 3.6s ease-in-out infinite}
+@keyframes sheen{0%{left:-60%}45%{left:120%}100%{left:120%}}
+.btn.ghost{background:linear-gradient(180deg,rgba(124,92,255,.16),rgba(124,92,255,.06));
+  border:1px solid rgba(124,92,255,.55);box-shadow:none;color:#CBBEFF;font-weight:600;font-size:13px;padding:12px}
+.btn.ghost::after{display:none}
+
+/* 胶囊组 */
+.chips{display:flex;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
+.chip{position:relative;flex:1;min-width:74px;text-align:center;font-size:12.5px;padding:10px 8px;
+  border-radius:11px;border:1px solid rgba(124,92,255,.30);color:#9AA0BF;
+  background:rgba(12,10,22,.7);transition:.2s}
+.chip.on{color:#fff;border-color:transparent;
+  background:linear-gradient(110deg,rgba(124,92,255,.92),rgba(34,211,238,.75));
+  box-shadow:0 6px 20px rgba(124,92,255,.36)}
+.chip:active{transform:scale(.97)}
+
+/* 数值大字 */
+.big{font-size:40px;font-weight:800;letter-spacing:.02em;line-height:1.1;
+  background:linear-gradient(96deg,#fff,#C6B6FF 40%,#7BE7F7);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  font-variant-numeric:tabular-nums}
+.kv{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;
+  border-bottom:1px dashed rgba(255,255,255,.07);font-size:12.5px}
+.kv:last-child{border-bottom:0}
+.kv .k{color:var(--sub)}
+.kv .v{color:#EDE7FF;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 控制台 */
+.console{height:164px;overflow-y:auto;border-radius:14px;padding:12px;font-size:11.5px;line-height:1.7;
+  background:linear-gradient(180deg,rgba(6,5,12,.94),rgba(12,10,24,.9));
+  border:1px solid rgba(34,211,238,.22);font-family:"JetBrains Mono",ui-monospace,monospace;
+  scrollbar-width:none}
+.console::-webkit-scrollbar{display:none}
+.console .ln{opacity:0;transform:translateX(-6px);animation:inln .3s ease forwards;white-space:pre-wrap;word-break:break-all}
+@keyframes inln{to{opacity:1;transform:none}}
+.console .ok{color:#7BE7F7}
+.console .warn{color:#FFC57A}
+.console .dim{color:#6E7090}
+.console .sys{color:#C6B6FF}
+
+/* 进度 */
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;width:0%;border-radius:2px;
+  background:linear-gradient(90deg,#7C5CFF,#22D3EE);box-shadow:0 0 12px rgba(124,92,255,.8);
+  transition:width .5s cubic-bezier(.22,1,.36,1)}
+
+/* 开关行 */
+.rowsw{display:flex;align-items:center;justify-content:space-between;padding:9px 0;
+  border-bottom:1px dashed rgba(255,255,255,.07)}
+.rowsw:last-child{border-bottom:0}
+.rowsw .n{font-size:12.5px;color:#D6D0F0}
+
+/* 悬浮窗预览卡 */
+.ovwrap{display:grid;place-items:center;padding:8px 0 4px}
+.ov{width:250px;border-radius:18px;padding:12px 14px;
+  background:rgba(16,12,26,.92);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 18px 46px rgba(0,0,0,.6),0 0 0 1px rgba(124,92,255,.25);
+  animation:hover 5s ease-in-out infinite}
+@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.ov .hd{display:flex;justify-content:space-between;font-size:11.5px;color:#9AA0BF}
+.ov .num{font-size:30px;font-weight:800;margin:2px 0 0;color:#fff}
+.ov .st{font-size:10.5px;color:#7BE7F7;margin-bottom:8px}
+.ov .r{display:flex;gap:8px}
+.ov .r div{flex:1;text-align:center;font-size:11px;padding:7px 0;border-radius:9px;
+  border:1px solid rgba(124,92,255,.4);color:#CBBEFF;background:rgba(124,92,255,.10)}
+
+/* 我的 */
+.avatar{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,#A78BFF,#22D3EE);box-shadow:0 8px 22px rgba(124,92,255,.45)}
+.me{display:flex;gap:14px;align-items:center}
+.me .nm{font-size:16px;font-weight:700}
+.me .sub{font-size:11px;color:var(--sub);margin-top:3px}
+.dots{display:grid;grid-template-columns:repeat(6,1fr);gap:11px;margin-top:10px}
+.color{aspect-ratio:1;border-radius:50%;border:2px solid transparent;transition:.2s;position:relative}
+.color.on{border-color:#fff;box-shadow:0 0 14px currentColor;transform:scale(1.05)}
+
+/* 底部导航 */
+.nav{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(10,8,22,.72),rgba(6,5,12,.96));
+  border-top:1px solid rgba(124,92,255,.22);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.nav .row{position:relative;display:flex}
+.pill{position:absolute;top:4px;height:38px;border-radius:19px;z-index:0;
+  background:linear-gradient(105deg,rgba(124,92,255,.34),rgba(34,211,238,.20));
+  border:1px solid rgba(124,92,255,.6);box-shadow:0 0 20px rgba(124,92,255,.35);
+  transition:transform .34s cubic-bezier(.22,1,.36,1),width .3s}
+.tab{position:relative;z-index:1;flex:1;text-align:center;font-size:12px;padding:13px 0;color:#7C7E99;
+  transition:color .25s,transform .25s}
+.tab.on{color:#fff;font-weight:700;transform:scale(1.06);text-shadow:0 0 14px rgba(124,92,255,.9)}
+.tab .em{display:block;font-size:13px;margin-bottom:2px;opacity:.9}
+
+/* 顶部小提示 */
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px);z-index:9;
+  padding:9px 16px;border-radius:12px;font-size:12px;color:#fff;
+  background:rgba(30,20,60,.92);border:1px solid rgba(124,92,255,.6);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .3s cubic-bezier(.22,1,.36,1)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:5px;color:#7BE7F7;
+  border:1px solid rgba(34,211,238,.4);background:rgba(34,211,238,.10);margin-left:6px;vertical-align:2px}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand">BLTH</div>
+    <div class="badge">DEMO</div>
+    <div class="spacer"></div>
+    <div class="icon-btn" onclick="toast('这是纯 UI 演示，没有真实发送')">?</div>
+  </div>
+
+  <div class="power">
+    <div class="power-row">
+      <div class="dot" id="dot"></div>
+      <div class="power-txt">
+        <div class="t1">弹幕模块</div>
+        <div class="t2" id="pState">已关闭 · 点右侧开关试试</div>
+      </div>
+      <div class="sw" id="swPower" onclick="togglePower()"></div>
+    </div>
+    <div class="bar"><i id="liveBar"></i></div>
+    <div class="hint" style="margin-top:8px" id="powerHint">演示状态：开 / 关 会联动下面的按钮与日志，不会真的发弹幕。</div>
+  </div>
+
+  <div class="pages">
+    <!-- 弹幕页 -->
+    <section class="page active" id="p0">
+      <div class="stagger">
+        <h1 class="page-title">弹幕发送<span class="tag">演示</span></h1>
+
+        <div class="card glass">
+          <div class="label">档位</div>
+          <div class="chips" id="chips">
+            <div class="chip on">单房轮发</div>
+            <div class="chip">全量刷屏</div>
+            <div class="chip">常驻保活</div>
+          </div>
+          <div class="label">参数</div>
+          <div class="field"><span class="name">每房条数</span><input class="inp" value="10" inputmode="numeric"><span class="unit">条</span></div>
+          <div class="field"><span class="name">条间隔</span><input class="inp" value="6" inputmode="decimal"><span class="unit">秒</span></div>
+          <div class="field"><span class="name">轮次</span><input class="inp" value="1" inputmode="numeric"><span class="unit">轮</span></div>
+        </div>
+
+        <div class="card">
+          <div class="label">发送内容</div>
+          <input class="inp wide" value="雨说体育徐静雨" style="margin-bottom:8px">
+          <div class="hint">多条文案用换行分隔，发送时按顺序循环。</div>
+        </div>
+
+        <button class="btn" id="sendBtn" onclick="startDemo()">开始演示发送</button>
+        <div class="card" style="margin-top:14px">
+          <div class="label">运行日志</div>
+          <div class="console" id="console"><div class="ln dim">等待开始…</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 房间页 -->
+    <section class="page" id="p1">
+      <div class="stagger">
+        <h1 class="page-title">房间列表</h1>
+        <div class="card glass">
+          <div class="label">房间号</div>
+          <div class="hint" style="margin-bottom:6px">一行一个房间号，演示里只做本地计数。</div>
+          <input class="inp wide" value="23722638&#10;21669525&#10;31306322" style="height:96px">
+        </div>
+        <div class="card">
+          <div class="label">房间状态</div>
+          <div class="kv"><span class="k">23722638</span><span class="v">在线 · 已加入</span></div>
+          <div class="kv"><span class="k">21669525</span><span class="v">在线 · 已加入</span></div>
+          <div class="kv"><span class="k">31306322</span><span class="v" style="color:#FFC57A">未开播 · 跳过</span></div>
+        </div>
+        <button class="btn ghost" onclick="toast('演示包，没有连接接口')">检测直播状态（演示）</button>
+      </div>
+    </section>
+
+    <!-- 悬浮窗页 -->
+    <section class="page" id="p2">
+      <div class="stagger">
+        <h1 class="page-title">悬浮窗</h1>
+        <div class="card">
+          <div class="rowsw"><span class="n">显示运行面板</span><div class="sw on" onclick="this.classList.toggle('on');toast('开关只改视觉')"></div></div>
+          <div class="rowsw"><span class="n">按住标题可拖动</span><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="hint" style="margin-top:10px">真机上是你截图里那个小面板；这里是网页版示意，纯 CSS 还原。</div>
+        </div>
+        <div class="card">
+          <div class="label">面板预览</div>
+          <div class="ovwrap">
+            <div class="ov">
+              <div class="hd"><span>房间 23722638</span><span>－ ×</span></div>
+              <div class="num">12</div>
+              <div class="st">正在发送 · 第 12 条</div>
+              <div class="r"><div>暂停</div><div>停止</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 更多页 -->
+    <section class="page" id="p3">
+      <div class="stagger">
+        <h1 class="page-title">更多</h1>
+        <div class="card glass">
+          <div class="rowsw"><span class="n">跳过未开播房间</span><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="rowsw"><span class="n">显示发送进度</span><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="rowsw"><span class="n">失败自动补发</span><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+          <div class="rowsw"><span class="n">发送完转常驻</span><div class="sw" onclick="this.classList.toggle('on');toast('这是演示，不会真的常驻')"></div></div>
+        </div>
+        <div class="card">
+          <div class="label">运行统计</div>
+          <div class="kv"><span class="k">本次发送</span><span class="v" id="statSend">0 条</span></div>
+          <div class="kv"><span class="k">成功</span><span class="v" style="color:#7BE7F7" id="statOk">0 条</span></div>
+          <div class="kv"><span class="k">失败</span><span class="v" style="color:#FF8A80" id="statFail">0 条</span></div>
+          <div class="kv"><span class="k">运行时长</span><span class="v" id="statTime">00:00</span></div>
+        </div>
+        <button class="btn ghost" onclick="clearAll()">清空日志与统计</button>
+      </div>
+    </section>
+
+    <!-- 我的页 -->
+    <section class="page" id="p4">
+      <div class="stagger">
+        <h1 class="page-title">我的</h1>
+        <div class="card glass">
+          <div class="me">
+            <div class="avatar">豆</div>
+            <div>
+              <div class="nm">豆包</div>
+              <div class="sub">UI 演示 · 与真实模块无关</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">强调色</div>
+          <div class="hint">点一下换主题色，整套界面跟着变（真机版本也是这个逻辑）。</div>
+          <div class="dots" id="dots"></div>
+        </div>
+        <div class="card">
+          <div class="kv"><span class="k">版本</span><span class="v">1.0.0-demo</span></div>
+          <div class="kv"><span class="k">包名</span><span class="v">com.blth.danmaku.demo</span></div>
+          <div class="kv"><span class="k">性质</span><span class="v">纯网页壳 · 不含发送</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="nav">
+    <div class="row" id="navRow">
+      <div class="pill" id="pill"></div>
+      <div class="tab on" data-i="0"><span class="em">💬</span>弹幕</div>
+      <div class="tab" data-i="1"><span class="em">🏠</span>房间</div>
+      <div class="tab" data-i="2"><span class="em">🪟</span>悬浮窗</div>
+      <div class="tab" data-i="3"><span class="em">⋯</span>更多</div>
+      <div class="tab" data-i="4"><span class="em">👤</span>我的</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ===== 导航 ===== */
+let cur = 0;
+function setPage(i){
+  cur = i;
+  $$('.page').forEach((p,k)=>p.classList.toggle('active',k===i));
+  $$('.tab').forEach((t,k)=>t.classList.toggle('on',k===i));
+  const row = $('#navRow').getBoundingClientRect();
+  const tab = $$('.tab')[i].getBoundingClientRect();
+  const pill = $('#pill');
+  pill.style.width = (tab.width - 8) + 'px';
+  pill.style.transform = 'translateX(' + (tab.left - row.left + 4) + 'px)';
+}
+$$('.tab').forEach(t=>t.addEventListener('click',()=>setPage(+t.dataset.i)));
+addEventListener('resize',()=>setPage(cur));
+addEventListener('load',()=>setPage(0));
+
+/* ===== 提示 ===== */
+let tTimer;
+function toast(msg){
+  const el = $('#toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(tTimer);
+  tTimer = setTimeout(()=>el.classList.remove('show'), 1800);
+}
+
+/* ===== 电源 ===== */
+let powerOn = false;
+function togglePower(){
+  powerOn = !powerOn;
+  $('#swPower').classList.toggle('on', powerOn);
+  $('#dot').classList.toggle('on', powerOn);
+  $('#pState').textContent = powerOn ? '运行中 · 已注入 B站 进程（演示）' : '已关闭 · 点右侧开关试试';
+  $('#powerHint').textContent = powerOn
+    ? '演示状态：已开启，下面可以点“开始演示发送”看效果。'
+    : '演示状态：已关闭，点开关重新打开。';
+  if(!powerOn){ stopDemo(); }
+  toast(powerOn ? '已开启（演示）' : '已关闭（演示）');
+}
+
+/* ===== 档位 ===== */
+$('#chips').addEventListener('click', e=>{
+  if(!e.target.classList.contains('chip')) return;
+  $$('#chips .chip').forEach(c=>c.classList.remove('on'));
+  e.target.classList.add('on');
+});
+
+/* ===== 主题色 ===== */
+const COLORS = ['#7C5CFF','#3B82F6','#22D3EE','#10B981','#F59E0B','#F472B6',
+                '#EF4444','#A855F7','#84CC16','#14B8A6','#F97316','#E879F9'];
+const dots = $('#dots');
+COLORS.forEach((c,i)=>{
+  const d = document.createElement('div');
+  d.className = 'color' + (i===0?' on':'');
+  d.style.background = c; d.style.color = c;
+  d.onclick = ()=>{
+    $$('.color').forEach(x=>x.classList.remove('on'));
+    d.classList.add('on');
+    document.documentElement.style.setProperty('--accent', c);
+    toast('主题色已切换（演示）');
+  };
+  dots.appendChild(d);
+});
+
+/* ===== 演示发送 ===== */
+let timer = null, tick = 0, total = 0, ok = 0, fail = 0, t0 = 0, clock = null;
+const MSGS = ['雨说体育徐静雨','徐静雨老师好','静雨说球真准','来了来了','这波必须支持'];
+
+function log(text, cls){
+  const box = $('#console');
+  const d = document.createElement('div');
+  d.className = 'ln ' + (cls||'');
+  d.textContent = text;
+  box.appendChild(d);
+  while(box.children.length > 60) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+function clearAll(){
+  $('#console').innerHTML = '<div class="ln dim">已清空…</div>';
+  total=ok=fail=0; paint(); stopDemo();
+  toast('已清空');
+}
+function paint(){
+  $('#statSend').textContent = total + ' 条';
+  $('#statOk').textContent = ok + ' 条';
+  $('#statFail').textContent = fail + ' 条';
+  $('#liveBar').style.width = (total? Math.min(100,(ok/ (total||1))*100) : 0) + '%';
+}
+function startDemo(){
+  if(!powerOn){ toast('先把上面的总开关打开'); return; }
+  if(timer){ stopDemo(); return; }
+  $('#sendBtn').textContent = '停止演示';
+  const rooms = 3, per = 4;
+  tick = 0; t0 = Date.now();
+  log('> 演示开始：' + rooms + ' 个房间 / 每房 ' + per + ' 条', 'sys');
+  log('> 身份：本机 Cookie（演示里不存在）', 'dim');
+  clock = setInterval(()=>{
+    const s = Math.floor((Date.now()-t0)/1000);
+    $('#statTime').textContent = String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  }, 500);
+
+  timer = setInterval(()=>{
+    tick++;
+    total++;
+    const room = [23722638,21669525,31306322][tick % 3];
+    const msg = MSGS[tick % MSGS.length];
+    if(room === 31306322 && tick % 3 === 2){
+      fail++;
+      log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → 跳过（未开播）', 'warn');
+    } else {
+      const code = (tick % 11 === 0) ? 10030 : 0;
+      if(code === 0){
+        ok++;
+        log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → code=0 成功', 'ok');
+      } else {
+        fail++;
+        log('房间 '+room+' 第'+Math.ceil(tick/3)+'条  msg='+msg+'  → code='+code+' 频率限制', 'warn');
+      }
+    }
+    paint();
+    if(tick >= 12){
+      log('> 演示结束：成功 '+ok+' / 失败 '+fail, 'sys');
+      stopDemo();
+    }
+  }, 900);
+}
+function stopDemo(){
+  if(timer){ clearInterval(timer); timer = null; }
+  if(clock){ clearInterval(clock); clock = null; }
+  $('#sendBtn').textContent = '开始演示发送';
+  $('#liveBar').style.width = '0%';
+}
+
+/* 首屏提示 */
+setTimeout(()=>toast('纯 UI 演示：不会真的发弹幕'), 900);
+</script>
+</body>
+</html>
