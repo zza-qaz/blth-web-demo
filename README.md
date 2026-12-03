@@ -1,8 +1,8 @@
-# BLTH 弹幕 Demo（纯网页壳）
+# BLTH Liquid Glass Demo
 
-只是界面演示：WebView 加载 `app/src/main/assets/index.html`，
-不含任何注入、不含 `msg/send`、不读写任何真实配置。
+用 [liquid-glass-react](https://github.com/rdev/liquid-glass-react)（MIT，Apple Liquid Glass 复刻组件）做的界面演示。
 
-- 包名 `com.blth.danmaku.demo`（和正式模块 `com.blth.newdanmaku` 不同，可共存）
-- 界面：5 页（弹幕 / 房间 / 悬浮窗 / 更多 / 我的），霓虹渐变风格
-- 动效：锥形流光描边、漂浮光斑、逐项浮入、底部胶囊滑动、按钮扫光
+- 包名 `com.blth.danmaku.demo`（和正式模块 `com.blth.newdanmach` 不同，可共存）
+- 技术：React 19 + 组件内置 SVG `feDisplacementMap` 位移图 + `backdrop-filter`
+- 只改界面，不含任何注入、发送、Cookie 读取，按钮点了只会打印本地假日志
+- 构建：`npx esbuild src/app.jsx --bundle --minify --format=iife --outfile=assets/app.js`
